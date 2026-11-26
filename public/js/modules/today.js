@@ -3,6 +3,7 @@ import { daypart, durationLabel, formatDate, sobriety, today } from '../core/dat
 import { growthMark, leafFall } from '../core/growth.js';
 import { canRead } from './prayers.js';
 import { milestoneCardSection, mountMilestoneCard } from './milestone-card.js';
+import { stepBookmarkTitle } from './toolkit.js';
 import { badge, card, escape, heading, icon, sponsorActions } from '../core/ui.js';
 
 const dayparts = {
@@ -55,6 +56,21 @@ function prayerOfTheDay(content, state, date) {
   </section>`;
 }
 
+function pinnedShortcut(state, content) {
+  const draft = state.journalDrafts[0];
+  const bookmark = state.preferences.stepBookmark;
+  const bookmarkTitle = stepBookmarkTitle(content, bookmark);
+  const shortcuts = {
+    journal: { href: draft ? `#/journal/${draft.id}` : '#/journal', title: draft ? 'Resume journal draft' : 'Open journal' },
+    host: { href: '#/meeting-spark/host', title: 'Meeting Spark Host Mode' },
+    morning: { href: '#/practice/morning', title: 'Morning Reflection' },
+    'step-work': { href: bookmarkTitle ? `#/${bookmark}` : '#/toolkit/steps', title: 'Continue step work',
+      description: bookmarkTitle || 'Browse the Twelve Step guides' },
+  };
+  const shortcut = shortcuts[state.preferences.shortcut];
+  return shortcut ? `<div class="today-pin">${card({ description: 'Pinned shortcut', ...shortcut, symbol: 'pin' })}</div>` : '';
+}
+
 export function home({ state, content, registry, parts }) {
   if (parts.length) return null;
   const stats = sobriety(state.date);
@@ -102,6 +118,7 @@ export function home({ state, content, registry, parts }) {
         <span class="actions">${sponsorActions(state.sponsor, { compact: true })}</span></div>` : ''}
       ${start ? card({ ...start.home, href: `#/${start.id}`, symbol: start.icon }) : ''}
     </div>
+    ${pinnedShortcut(state, content)}
     ${prayerOfTheDay(content, state, today())}
     <section class="home-section" aria-labelledby="daily-title">
       <h2 id="daily-title">Daily practice</h2>

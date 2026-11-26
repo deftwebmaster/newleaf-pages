@@ -1,6 +1,8 @@
 import { find } from '../core/content.js';
-import { card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton } from '../core/ui.js';
+import { validStepBookmark } from '../core/storage.js';
+import { card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton, stepBookmarkButton } from '../core/ui.js';
 import { prayerLinks, readingLink } from './recovery.js';
+import { inventoryRoute, stepFourInventory } from './step-four.js';
 
 const itemSets = { steps: 'steps', readings: 'readings', worksheets: 'worksheets', printables: 'worksheets' };
 const symbols = { steps: 'leaf', worksheets: 'file', printables: 'print', readings: 'book' };
@@ -16,12 +18,25 @@ export function toolkitItem(content, id) {
 
 export const toolkitTitle = item => item.number ? `Step ${item.number} · ${item.title}` : item.title;
 
+export function stepBookmarkTitle(content, path) {
+  if (!validStepBookmark(path)) return '';
+  const [, group, id, , worksheet] = path.split('/');
+  if (worksheet && !find(content.steps, 'step-4')?.worksheets.includes(worksheet)) return '';
+  const item = find(content[group === 'steps' && !worksheet ? 'steps' : 'worksheets'], worksheet ?? id);
+  return item ? toolkitTitle(item) : '';
+}
+
 function resourceLinks(ids, content) {
   return `<div class="card-grid">${ids.map(id => toolkitItem(content, id)).filter(Boolean).map(item =>
     card({ href: `#/${item.route}`, title: toolkitTitle(item), symbol: symbols[item.group] ?? 'toolkit' })).join('')}</div>`;
 }
 
 export function toolkit({ content, parts, registry, state }) {
+  if (parts[0] === 'steps' && parts[1] === 'step-4' && parts[2] === 'inventory') {
+    return stepFourInventory({ content, parts: parts.slice(3), state });
+  }
+  const inventory = card({ href: inventoryRoute, title: 'Guided Step Four inventory',
+    description: 'Work through the worksheets privately and come back to saved entries.', symbol: 'pen', tone: 'sage' });
   if (!parts.length) {
     const spark = registry.find(feature => feature.id === 'meeting-spark');
     return { title: 'Sponsor Toolkit', html: `
@@ -29,6 +44,7 @@ export function toolkit({ content, parts, registry, state }) {
       <div class="card-grid toolkit-grid">
         ${spark && content.meetingSpark ? card({ href: `#/${spark.id}`, title: spark.name, symbol: spark.icon,
           tone: 'amber', description: 'Pick a meeting topic and time shares.' }) : ''}
+        ${inventory}
         ${content.toolkitGroups.map(group => card({ ...group, href: `#/toolkit/${group.id}`, symbol: group.icon })).join('')}
       </div>` };
   }
@@ -54,10 +70,12 @@ export function toolkit({ content, parts, registry, state }) {
   const favoriteGroup = groupId === 'printables' ? 'worksheets' : groupId;
   const controls = `<div class="actions reading-actions">${favoriteButton(state, `toolkit/${favoriteGroup}/${item.id}`)}
     ${shareButton(groupId === 'readings' ? 'Share assignment' : 'Share link')}
+    ${item.number || item.fields ? stepBookmarkButton(state, `toolkit/${groupId}/${item.id}`) : ''}
     ${item.fields ? `<button class="button" data-action="print">${icon('print')} Print worksheet</button>` : ''}</div>`;
   let body;
   if (item.number) {
     body = `${readingSection('Purpose and principles', paragraphs([item.principle + '. Discuss this suggested approach and pace with your sponsor.']))}
+      ${item.number === 4 ? inventory : ''}
       ${readingSection('Reading assignment', readingLink(item.reading, content))}
       ${readingSection('Discussion questions', list(item.questions))}
       ${readingSection(item.number === 4 ? 'Try a sample inventory' : 'Practice the principle', paragraphs(item.exercises))}

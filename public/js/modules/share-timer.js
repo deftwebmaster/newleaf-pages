@@ -1,4 +1,5 @@
-const lengths = [1, 2, 3, 4, 5];
+import { shareMinutes } from '../core/storage.js';
+
 const minute = 60_000;
 const timer = { length: 3, remaining: 3 * minute, deadline: 0, phase: 'ready', sound: false };
 const status = {
@@ -12,23 +13,26 @@ let audio;
 let wakeLock;
 let requestingWakeLock = false;
 
-export function shareTimer() {
-  return `<section class="reading-section spark-timer" id="spark-timer" aria-labelledby="spark-timer-title">
-    <h2 id="spark-timer-title" tabindex="-1">Share timer</h2>
-    <label class="field"><span>Share length</span>
-      <select name="share-length">${lengths.map(length =>
+export function shareTimer({ host = false } = {}) {
+  const length = `<label class="field"><span>Share length</span>
+      <select name="share-length">${shareMinutes.map(length =>
         `<option value="${length}">${length} ${length === 1 ? 'minute' : 'minutes'}</option>`).join('')}</select>
-    </label>
-    <div class="spark-timer-face">
+    </label>`;
+  const face = `<div class="spark-timer-face">
       <div class="spark-time" role="timer" aria-label="Time remaining" aria-live="off"></div>
       <div class="spark-timer-status" role="status"></div>
-    </div>
-    <progress max="180" value="0" aria-label="Share time used"></progress>
-    <div class="actions">
+    </div>`;
+  const progress = '<progress max="180" value="0" aria-label="Share time used"></progress>';
+  const buttons = `<div class="actions">
       <button class="button" type="button" data-spark-timer-toggle>Start timer</button>
       <button class="button secondary" type="button" data-spark-timer-reset>Reset</button>
-    </div>
-    <label class="check-field"><input type="checkbox" name="share-chime"> Chime when time is up</label>
+    </div>`;
+  const sound = '<label class="check-field"><input type="checkbox" name="share-chime"> Chime when time is up</label>';
+  return `<section class="reading-section spark-timer" id="spark-timer" aria-labelledby="spark-timer-title">
+    <h2 id="spark-timer-title" tabindex="-1"${host ? ' class="sr-only"' : ''}>Share timer</h2>
+    ${host ? `<div class="spark-host-clock">${face}${buttons}</div>${progress}
+      <details class="spark-host-options"><summary>Timer settings</summary>${length}${sound}</details>` :
+      `${length}${face}${progress}${buttons}${sound}`}
   </section>`;
 }
 
@@ -129,6 +133,18 @@ function reset() {
   syncWakeLock();
 }
 
+export function shareTimerSettings() {
+  return { length: timer.length, sound: timer.sound };
+}
+
+export function useShareTimerSettings(panel, { length, sound }) {
+  if (timer.phase === 'running' || timer.phase === 'paused') return false;
+  Object.assign(timer, { length, sound });
+  panel.querySelector('[name="share-chime"]').checked = sound;
+  reset();
+  return true;
+}
+
 function toggleTimer() {
   const wasRunning = timer.phase === 'running';
   tick();
@@ -149,7 +165,7 @@ function toggleTimer() {
 export function mountShareTimer(panel) {
   const length = panel.querySelector('[name="share-length"]');
   length.addEventListener('change', () => {
-    if (length.disabled || !lengths.includes(Number(length.value))) return;
+    if (length.disabled || !shareMinutes.includes(Number(length.value))) return;
     timer.length = Number(length.value);
     reset();
   });

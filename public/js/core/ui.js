@@ -17,6 +17,7 @@ const paths = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
   share: '<path d="M12 15V3m-4 4 4-4 4 4M7 11H4v10h16V11h-3"/>',
+  qr: '<rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="3" y="15" width="6" height="6" rx="1"/><path d="M12 3v1m0 4v4H8m-5 0h2m10 0h2v4h4v-4m-9 3v6h4v-2m5 2v-2"/>',
   copy: '<rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H4v13h1"/>',
   search: '<circle cx="10.5" cy="10.5" r="6"/><path d="m16 16 4 4"/>',
   external: '<path d="M13 4h7v7m0-7L9 15m1-11H4v16h16v-6"/>',
@@ -29,6 +30,7 @@ const paths = {
   message: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8m-8 3h5"/>',
   wind: '<path d="M3 8h11a3 3 0 1 0-3-3M3 12h16a3 3 0 1 1-3 3M3 16h7"/>',
   pen: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>',
+  pin: '<path d="m12 15-6 6m9-18 6 6-3 1-3 5v3l-9-9h3l5-3z"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3m-9 0 1 13h10l1-13M10 11v6m4-6v6"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/>',
@@ -52,13 +54,15 @@ export function badge(name, tone = 'sage') {
   return `<span class="icon-badge tone-${tone}">${icon(name)}</span>`;
 }
 
-export function card({ href, title, description, symbol, tone = 'sage', label = '' }) {
-  return `<a class="link-card" href="${escape(href)}">
+export function card({ href, dialogAction, title, description, symbol, tone = 'sage', label = '' }) {
+  const tag = dialogAction ? 'button' : 'a';
+  const attributes = dialogAction ? `type="button" data-action="${escape(dialogAction)}" aria-haspopup="dialog"` : `href="${escape(href)}"`;
+  return `<${tag} class="link-card" ${attributes}>
     ${badge(symbol, tone)}
     <span class="card-copy">${label ? `<small>${escape(label)}</small>` : ''}<strong>${escape(title)}</strong>
     ${description ? `<span>${escape(description)}</span>` : ''}</span>
     ${icon('arrow', 'card-arrow')}
-  </a>`;
+  </${tag}>`;
 }
 
 export function heading({ title, intro, back, backLabel, kicker }) {
@@ -95,6 +99,12 @@ export function shareButton(label = 'Share link') {
   return `<button class="button secondary" data-action="share">${icon('share')} ${escape(label)}</button>`;
 }
 
+export function stepBookmarkButton(state, path) {
+  const pinned = state.preferences.stepBookmark === path && state.preferences.shortcut === 'step-work';
+  return `<button type="button" class="button secondary" data-action="pin-step-work" data-key="${escape(path)}"
+    aria-pressed="${pinned}">${icon('pin')} Pin step work to Today</button>`;
+}
+
 export function telHref(phone) {
   return String(phone ?? '').replace(/[^\d+]/g, '');
 }
@@ -103,8 +113,16 @@ export function sponsorActions(sponsor, { compact = false } = {}) {
   if (!sponsor) {
     return `<button class="button secondary" type="button" data-action="edit-sponsor">${icon('phone')} Add your sponsor’s number</button>`;
   }
-  const number = telHref(sponsor.phone);
-  const who = sponsor.name || 'my sponsor';
-  return `<a class="button" href="tel:${escape(number)}">${icon('phone')} Call ${escape(who)}</a>
+  return contactActions(sponsor, 'my sponsor', { compact, primary: true });
+}
+
+export function backupContactActions(contact) {
+  return contact ? contactActions(contact, 'backup contact') : '';
+}
+
+function contactActions(contact, fallback, { compact = false, primary = false } = {}) {
+  const number = telHref(contact.phone);
+  const who = contact.name || fallback;
+  return `<a class="button${primary ? '' : ' secondary'}" href="tel:${escape(number)}">${icon('phone')} Call ${escape(who)}</a>
     <a class="button secondary" href="sms:${escape(number)}">${icon('message')} ${compact ? 'Text' : `Text ${escape(who)}`}</a>`;
 }

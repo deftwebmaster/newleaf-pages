@@ -1,6 +1,7 @@
 import { config } from '../config.js';
 import { find } from '../core/content.js';
 import { formatDate } from '../core/dates.js';
+import { canEncrypt } from '../core/backup.js';
 import { card, escape, external, heading, icon, readingSection, telHref } from '../core/ui.js';
 import { toolkitItem, toolkitTitle } from './toolkit.js';
 
@@ -9,6 +10,8 @@ const labels = {
   language: { original: 'Original', modern: 'Modern Language' },
   size: { standard: 'Standard', large: 'Large', largest: 'Extra large' },
   motion: { system: 'Follow device', reduced: 'Reduce motion' },
+  shortcut: { none: 'No shortcut', journal: 'Resume journal', host: 'Meeting Spark Host Mode', morning: 'Morning Reflection',
+    'step-work': 'Continue step work' },
 };
 
 export function preferenceField(key, label, value) {
@@ -24,26 +27,38 @@ export function more({ parts }) {
     <div class="card-grid">${[
       ['settings', 'Settings', 'Choose preferences and manage local data.', 'settings'],
       ['new-to-recovery', 'New to Recovery', 'Find a place to start with meetings, sponsorship, and daily practice.', 'leaf'],
-      ['favorites', 'Favorites', 'Return to prayers and resources you’ve saved.', 'heart'],
+      ['favorites', 'Favorites', 'Return to prayers, topics, and resources you’ve saved.', 'heart'],
       ['sobriety', 'Sobriety tracker', 'Dates, calendar days and milestones.', 'leaf'],
       ['practice', 'Daily Practice', 'Guided morning and evening reflections.', 'sunrise'],
       ['journal', 'Journal', 'Gratitude lists and evening inventories, kept on this device.', 'pen'],
       ['privacy', 'Privacy', 'See what the app stores on your device.', 'lock'],
       ['about', `About ${config.organization}`, `Get to know the work behind ${config.name}.`, 'people'],
-    ].map(([id, title, description, symbol]) => card({ href: `#/${id}`, title, description, symbol })).join('')}</div>` };
+    ].map(([id, title, description, symbol]) => card({ href: `#/${id}`, title, description, symbol })).join('')}
+    ${card({ dialogAction: 'share-qr', title: 'Share by QR code', description: 'Let someone scan to open Newleaf.', symbol: 'qr' })}</div>` };
 }
 
 export function favorites({ parts, content, state }) {
   if (parts.length) return null;
   const saved = state.favorites.map(key => {
     const [group, , id] = key.split('/');
+    if (group === 'meeting-spark') {
+      const topic = find(content.meetingSpark?.topics ?? [], id);
+      return topic && card({ href: `#/${key}`, title: topic.title, symbol: 'people', description: 'Meeting Spark' });
+    }
     const item = group === 'toolkit' ? toolkitItem(content, id) : find(group === 'prayers' ? content.prayers : content.practices, key.split('/')[1]);
     if (!item) return null;
     return card({ href: `#/${key}`, title: toolkitTitle(item), symbol: group === 'prayers' ? 'book' : 'heart',
       description: group === 'toolkit' ? 'Sponsor Toolkit' : group === 'prayers' ? 'Prayer Library' : 'Daily Practice' });
   }).filter(Boolean);
   return { title: 'Favorites', html: `${heading({ title: 'Favorites', back: '#/more', backLabel: 'More' })}
-    ${saved.length ? `<div class="card-grid">${saved.join('')}</div>` : `<p class="panel empty">Tap Favorite on a prayer, reflection, or sponsor resource to save it here.</p>`}` };
+    ${saved.length ? `<div class="card-grid">${saved.join('')}</div>` : `<p class="panel empty">Save a prayer, reflection, sponsor resource, or Meeting Spark topic to find it here.</p>`}` };
+}
+
+function contactSection(title, contact, label, action, intro) {
+  return readingSection(title, `<p>${contact ?
+    `${escape(contact.name || label)} · <a href="tel:${escape(telHref(contact.phone))}">${escape(contact.phone)}</a>` : intro}</p>
+    <div class="actions"><button class="button secondary" data-action="edit-${action}">${icon('phone')} ${contact ? 'Edit contact' : 'Add contact'}</button>
+    ${contact ? `<button class="button quiet" data-action="remove-${action}">Remove</button>` : ''}</div>`);
 }
 
 export function settings({ parts, content, state, installable, offlineUnavailable }) {
@@ -53,10 +68,12 @@ export function settings({ parts, content, state, installable, offlineUnavailabl
     ${heading({ title: 'Settings', back: '#/more', backLabel: 'More' })}
     ${readingSection('Sobriety date', `<p>${state.date ? escape(formatDate(state.date)) : 'You can add a date whenever you’re ready.'}</p>
       <a class="button secondary" href="#/sobriety">Manage sobriety date ${icon('arrow')}</a>`)}
-    ${readingSection('Your sponsor', `<p>${state.sponsor ? `${escape(state.sponsor.name || 'Sponsor')} · <a href="tel:${escape(telHref(state.sponsor.phone))}">${escape(state.sponsor.phone)}</a>` :
-        'Save your sponsor’s number for one-tap calls and texts from Today and I Need a Moment.'}</p>
-      <div class="actions"><button class="button secondary" data-action="edit-sponsor">${icon('phone')} ${state.sponsor ? 'Edit contact' : 'Add contact'}</button>
-      ${state.sponsor ? '<button class="button quiet" data-action="remove-sponsor">Remove</button>' : ''}</div>`)}
+    ${contactSection('Your sponsor', state.sponsor, 'Sponsor', 'sponsor',
+      'Save your sponsor’s number for one-tap calls and texts from Today and I Need a Moment.')}
+    ${contactSection('Backup contact', state.backupContact, 'Backup contact', 'backup-contact',
+      'Optionally add a trusted person to call or text from I Need a Moment.')}
+    ${readingSection('Today', `<p>Choose a shortcut to pin on Today.</p>
+      <form id="shortcut-form">${preferenceField('shortcut', 'Pinned shortcut', prefs.shortcut)}</form>`)}
     ${readingSection('Appearance and reading', `<form class="preferences-grid" id="preference-form">
       ${preferenceField('theme', 'Theme', prefs.theme)}
       ${preferenceField('language', 'Prayer language', prefs.language)}
@@ -70,9 +87,13 @@ export function settings({ parts, content, state, installable, offlineUnavailabl
       <details><summary>Desktop</summary><p>Use the install icon in the address bar or the browser’s install menu when available. In Safari on supported Macs, choose File, then Add to Dock.</p></details>
       <p>${offlineUnavailable ? 'This browser can’t save the app for offline use. Open it in Safari, Chrome, Edge, or Firefox to install it.' :
         'The app downloads its offline library on your first successful online visit.'}</p>`)}
-    ${readingSection('Your data', `<p>Settings, your sobriety date, sponsor contact, journal, and favorites live in this browser. Clearing browser storage or removing the app can erase them. A backup contains your personal data in readable JSON. Keep it somewhere private.</p>
-      <div class="actions"><button class="button secondary" data-action="export">Export data</button>
-      <button class="button secondary" data-action="choose-import">Import data</button>
+    ${readingSection('Your data', `<p>Create a password-protected backup before switching devices or clearing browser data. Keep the file and its password to restore it later.</p>
+      <p class="muted" data-last-backup>${state.lastBackup
+        ? `Last backup export started ${escape(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(state.lastBackup))}.`
+        : 'No backup exports recorded on this device.'}</p>
+      ${canEncrypt ? '' : '<p>Open Newleaf over HTTPS to create or restore encrypted backups.</p>'}
+      <div class="actions"><button class="button secondary" data-action="export" ${canEncrypt ? '' : 'disabled'}>Create backup</button>
+      <button class="button secondary" data-action="choose-import">Restore backup</button>
       <button class="button danger" data-action="clear-data">Clear personal data</button></div>
       <input type="file" id="import-file" accept=".json,application/json" hidden>`)}
     ${readingSection('App information', `<div class="actions">
@@ -87,8 +108,8 @@ export function privacy({ parts }) {
   if (parts.length) return null;
   return { title: 'Privacy', html: `<article class="reading">
     ${heading({ title: 'Privacy', intro: 'Your recovery information stays in this browser.', back: '#/more', backLabel: 'More' })}
-    ${readingSection('What the app stores', '<p>The app saves your optional sobriety date, sponsor contact, journal entries, favorites, and preferences on your device. It uses your theme preference to set the appearance as the app opens. It downloads app files and recovery readings for offline use.</p><p>There are no accounts, ads, or analytics. Nothing you write in the journal leaves this device unless you export a backup. The app does not save which difficult moments you open. Your browser can still retain recently visited addresses.</p>')}
-    ${readingSection('Who can see it', '<p>Local data is readable by someone with access to this browser profile or to an exported backup. Local data and backups are unencrypted. The static host receives normal requests for app files. These requests do not include your sobriety date or personal recovery information.</p>')}
+    ${readingSection('What the app stores', '<p>The app saves your optional sobriety date, recovery contacts, journal entries and drafts, Step Four inventory, favorites, and preferences on your device. It uses your theme preference to set the appearance as the app opens. It downloads app files and recovery readings for offline use.</p><p>There are no accounts, ads, or analytics. The app does not save which difficult moments you open. Your browser can still retain recently visited addresses.</p>')}
+    ${readingSection('Who can see it', '<p>Someone with access to this browser profile can read its stored data. New exports are encrypted with the password you choose. Older backup files are readable by anyone who has a copy. The static host receives normal requests for app files without your sobriety date or personal recovery information.</p>')}
     ${readingSection('Your choices', '<p>Export, import, or erase your personal data from <a href="#/settings">Settings</a>. Clearing browser storage or removing the app can erase local data. External sites, calls, and sharing services follow their own privacy practices. Shared links point to public resources.</p>')}
     </article>` };
 }

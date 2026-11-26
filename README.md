@@ -54,9 +54,9 @@ The [daybreak artwork](public/assets/images/daybreak.jpg) was generated with bui
 
 ## Local data and PWA behavior
 
-The `daymark-local` IndexedDB database uses schema 2. The `profile` store holds the optional sobriety date and sponsor contact, `preferences` holds individual settings, `favorites` holds stable resource keys, `journal` holds one gratitude and inventory entry per day, and `metadata` holds the schema marker. The database keeps its original name so existing installs keep their data. A synchronous localStorage theme hint avoids a color flash. IndexedDB is authoritative.
+The `daymark-local` IndexedDB database uses schema 4. It retains its original name so existing installs keep their data. Journal drafts and Step Four drafts are stored separately from their saved entries. Step Four keeps the current prompt with each draft. A synchronous localStorage theme hint avoids a color flash. IndexedDB is authoritative.
 
-Personal data and JSON backups are unencrypted. Clearing site data or removing the app can erase it. If IndexedDB is unavailable, Newleaf displays a notice and keeps changes in memory for that visit. Import validates the file and replaces local data only after confirmation. It never uploads a file.
+Personal data stored in the browser is readable within that browser profile. New backups are encrypted with a user-chosen password and can include settings, saved journal entries, drafts, Step Four inventory, and Step Four drafts. Settings shows when this browser last started a backup export. Keep the downloaded file and password together for restore. Restore replaces the sections shown in the confirmation dialog. Older JSON backups are still supported. Clearing personal data erases all personal stores. If IndexedDB is unavailable, Newleaf displays a notice and keeps changes in memory for that visit.
 
 The browser downloads the app shell and library during the initial service worker installation. Subsequent updates prepare a complete cache and wait for **Reload to update**. Web links and phone services require their respective connections. Install instructions are in Settings. On iOS, open the app in Safari and use **Share → Add to Home Screen**.
 

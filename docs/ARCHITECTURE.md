@@ -10,20 +10,26 @@ The browser requests the app shell for each direct link. Fragments remain in the
 
 ## Data
 
-Database `daymark-local`, version 2. Each store uses `id` as its key path. The name predates the Newleaf rename and stays fixed so existing installs keep their data.
+Database `daymark-local`, version 4. Each store uses `id` as its key path. The name predates the Newleaf rename and stays fixed so existing installs keep their data.
 
 | Store | Key | Value |
 | --- | --- | --- |
 | `profile` | `sobriety` | Local calendar date as `YYYY-MM-DD`. No record when unset. |
-| `profile` | `sponsor` | `{ name, phone }`. Name may be empty, phone needs three or more digits. No record when unset. |
-| `preferences` | `theme`, `language`, `size`, `motion`, `onboarding` | One setting per record, with bounded enums or a boolean |
+| `profile` | `sponsor`, `backup-contact` | `{ name, phone }`. Name may be empty, phone needs three or more digits. No record when unset. |
+| `profile` | `last-backup` | Local timestamp of the last file export request. Excluded from backups. |
+| `preferences` | `theme`, `language`, `size`, `motion`, `shortcut`, `onboarding`, `hideJournalPreviews`, `hostPresets`, `stepBookmark` | One validated setting per record |
 | `favorites` | Resource route path | Presence means saved |
 | `journal` | Local calendar date as `YYYY-MM-DD` | `{ id, gratitude: [up to 3 strings], reflection }`, one entry per day |
+| `journalDrafts` | Local calendar date as `YYYY-MM-DD` | The entry being edited, separate from the saved journal |
+| `inventory` | Entry UUID | `{ id, worksheet, date, updated, answers }`, with an answer for each worksheet prompt |
+| `inventoryDrafts` | Entry UUID or `new-<worksheet>` | Inventory fields with `prompt`, the zero-based active prompt. One new-entry draft per worksheet. |
 | `metadata` | `schema` | Schema marker |
 
-Version 1 created `profile`, `preferences`, `favorites` and `metadata`. Version 2 adds `journal`. Add future stores by checking `oldVersion` in `onupgradeneeded`; preserve existing stores unless a deliberate, tested migration requires different handling. Updating a preference writes its individual key. Toggling a favorite reads and writes its key in one transaction. Restore and clear update all personal stores in one transaction, and tabs refresh data when they regain focus.
+Version 1 created `profile`, `preferences`, `favorites` and `metadata`. Version 2 added `journal`, and version 3 added `journalDrafts` and `inventory`. Version 4 adds `inventoryDrafts`. Add future stores by checking `oldVersion` in `onupgradeneeded` and keeping existing data. Updating a preference writes its individual key. Toggling a favorite reads and writes its key in one transaction. Saving a journal or inventory entry writes the entry and removes its draft in the same transaction. Clear updates all personal stores, while backup restore updates only the backed-up stores.
 
-The localStorage key `daymark.theme` is a synchronous copy for first paint. Successful database reads replace it with the authoritative theme. If IndexedDB cannot open, use an in-memory state with a visible notice. Backup version 2 uses `{ format, version, date, preferences, favorites, sponsor, journal }`. The reader still accepts version 1 files, which have no sponsor or journal. It validates dates, bounded preferences, favorite path shape, sponsor phone shape, journal entry dates and lengths, and a 4 MB size limit before accepting the file. Restoring a valid backup requires confirmation.
+The localStorage key `daymark.theme` is a synchronous copy for first paint. Successful database reads replace it with the authoritative theme. If IndexedDB cannot open, use an in-memory state with a visible notice. Encrypted backup format version 2 adds Step Four drafts and wraps selected sections in an AES-256-GCM payload using Web Crypto. The envelope contains `{ format, version, salt, iv, ciphertext }`. Each export uses a fresh 16-byte salt and 12-byte nonce. PBKDF2 uses SHA-256 and 600,000 iterations. The format and version are authenticated with the ciphertext. The password is required for restore and is held only for the operation.
+
+Import accepts encrypted format version 1 and earlier `daymark-backup` JSON files (versions 1 and 2). The unencrypted legacy restore path preserves the backup contact, drafts and inventory. New imports validate the envelope size, decrypt and validate the selected sections, then show the restore scope for confirmation. Restore writes all selected sections in one IndexedDB transaction.
 
 ## Visual system
 

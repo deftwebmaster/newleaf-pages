@@ -1,5 +1,5 @@
 import { find } from '../core/content.js';
-import { badge, card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton, sponsorActions } from '../core/ui.js';
+import { backupContactActions, badge, card, escape, external, favoriteButton, heading, icon, list, paragraphs, readingSection, shareButton, sponsorActions } from '../core/ui.js';
 import { breathePage, breathePanel, mountBreathe } from './breathe.js';
 
 export function prayerLinks(ids, content) {
@@ -35,6 +35,12 @@ export function newToRecovery({ content, parts }) {
     </article>` };
 }
 
+function momentContacts({ sponsor, backupContact }) {
+  return `${sponsor || !backupContact ? `<div class="actions">${sponsorActions(sponsor)}</div>` : ''}
+    ${backupContact ? `<div class="backup-contact-actions"><p class="muted">Backup contact</p>
+      <div class="actions">${backupContactActions(backupContact)}</div></div>` : ''}`;
+}
+
 export function moments({ content, parts, state }) {
   if (parts.length === 1 && parts[0] === 'breathe') return { ...breathePage(), mount: mountBreathe };
   if (!parts.length) {
@@ -44,9 +50,9 @@ export function moments({ content, parts, state }) {
       <div class="moment-first">
         ${breathePanel({ compact: true })}
         <section class="sponsor-panel" aria-labelledby="sponsor-title">
-          <h2 id="sponsor-title">${state.sponsor ? 'Reach out now' : 'Keep your sponsor close'}</h2>
-          <p>${state.sponsor ? 'A short call can change the direction of a day.' : 'Save a number once, then call or text in one tap. It stays on this device.'}</p>
-          <div class="actions">${sponsorActions(state.sponsor)}</div>
+          <h2 id="sponsor-title">${state.sponsor || state.backupContact ? 'Reach out now' : 'Keep your sponsor close'}</h2>
+          <p>${state.sponsor || state.backupContact ? 'A short call can change the direction of a day.' : 'Save a number once, then call or text in one tap. It stays on this device.'}</p>
+          ${momentContacts(state)}
         </section>
       </div>
       <h2 class="moment-choose">Or choose what fits</h2>
@@ -69,7 +75,7 @@ export function moments({ content, parts, state }) {
     ${heading({ title, intro: item.grounding, back: '#/moment', backLabel: 'I Need a Moment' })}
     ${urgentHelp}
     ${readingSection('What you can do now', list(item.actions, true))}
-    ${readingSection('Reach out', `${paragraphs([item.connection])}<div class="actions">${sponsorActions(state.sponsor)}</div>`)}
+    ${readingSection('Reach out', `${paragraphs([item.connection])}${momentContacts(state)}`)}
     ${card({ href: '#/moment/breathe', title: 'Breathe first', description: 'A minute of slow breathing before the next step.', symbol: 'wind', tone: 'lavender' })}
     ${readingSection('A principle to come back to', paragraphs([item.principle]))}
     ${readingSection('Prayers for this moment', prayerLinks(item.prayers, content))}
