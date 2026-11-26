@@ -18,7 +18,7 @@ Serve the contents of `public/` as the web root with HTTPS and correct JavaScrip
 
 Cloudflare Pages can accept the `public` folder directly via **Workers & Pages → Create application → Get started → Drag and drop your files**. For Git integration, use no framework preset, set the output directory to `public`, and leave the build command empty or use Cloudflare’s documented no-op `exit 0`. The intended custom hostname lives in `public/js/config.js`. [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) · [Static HTML setup](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/)
 
-Production is configured for [app.steponeart24.com](https://app.steponeart24.com/) and the [daymark-pages GitHub repository](https://github.com/deftwebmaster/daymark-pages). Use `main` as the Cloudflare Pages production branch.
+Production is configured for [app.steponeart24.com](https://app.steponeart24.com/) with the Cloudflare Pages project `newleaf-pages` and the [newleaf-pages GitHub repository](https://github.com/deftwebmaster/newleaf-pages). Cloudflare deploys the `main` branch.
 
 ## Code map
 
