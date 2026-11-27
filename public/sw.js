@@ -1,10 +1,10 @@
 // Increment CACHE_VERSION for each deployed change to an app shell file or the content.
-const CACHE_VERSION = '1.7.0-4';
+const CACHE_VERSION = '1.7.1-1';
 const scope = self.registration.scope;
 const prefix = `daymark:${scope}:`;
 const cacheName = prefix + CACHE_VERSION;
 const shell = [
-  '', 'offline.html', 'manifest.webmanifest', 'css/app.css',
+  '', 'legacy.html', 'offline.html', 'manifest.webmanifest', 'css/app.css',
   'assets/icons/newleaf-favicon-64.png', 'assets/icons/newleaf-192.png', 'assets/icons/newleaf-512.png',
   'assets/icons/newleaf-maskable-512.png', 'assets/icons/newleaf-apple-180.png', 'assets/images/daybreak.jpg',
   'assets/images/steponeart-logo.webp', 'assets/images/steponeart-artwork.webp', 'assets/images/grain.svg',
@@ -19,14 +19,21 @@ const shell = [
   'content/library.json',
 ];
 const assetURLs = new Set(shell.map(path => new URL(path, scope).href));
-const indexPath = new URL('index.html', scope).pathname;
-const entryPath = new URL(scope).pathname;
+const legacyURL = new URL('legacy.html', scope);
+const navigationURLs = new Map([
+  [new URL(scope).pathname, scope],
+  [new URL('index.html', scope).pathname, scope],
+  [legacyURL.pathname, legacyURL.href],
+  [new URL('legacy', scope).pathname, legacyURL.href],
+]);
 const offlineURL = new URL('offline.html', scope).href;
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(cacheName);
     await cache.addAll([...assetURLs].map(url => new Request(url, { cache: 'reload' })));
+    // Retire the old start screen as soon as the move page and backup tools are available.
+    await self.skipWaiting();
   })());
 });
 
@@ -43,25 +50,28 @@ self.addEventListener('message', event => {
   if (event.data?.type === 'SKIP_WAITING') event.waitUntil(self.skipWaiting());
 });
 
+async function cachedNavigation(cache, url) {
+  const response = await cache.match(url);
+  // Pages redirects .html URLs. A navigation can't reuse a followed redirect response.
+  return response?.redirected ? new Response(response.body, {
+    status: response.status, statusText: response.statusText, headers: response.headers,
+  }) : response;
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       const cache = await caches.open(cacheName);
-      const url = new URL(request.url);
-      if (url.pathname === entryPath || url.pathname === indexPath) {
-        const entry = await cache.match(scope);
-        if (entry) return entry;
+      const entry = navigationURLs.get(new URL(request.url).pathname);
+      if (entry) {
+        const cached = await cachedNavigation(cache, entry);
+        if (cached) return cached;
       }
       try { return await fetch(request); }
       catch {
-        const offline = await cache.match(offlineURL);
-        if (!offline) return Response.error();
-        // Pages may redirect offline.html. Navigation requests cannot reuse a followed redirect.
-        return offline.redirected ? new Response(offline.body, {
-          status: offline.status, statusText: offline.statusText, headers: offline.headers,
-        }) : offline;
+        return (await cachedNavigation(cache, offlineURL)) ?? Response.error();
       }
     })());
     return;

@@ -1,6 +1,6 @@
-# Newleaf by StepOneArt
+# Newleaf by StepOneArt (legacy)
 
-Newleaf is a browser-local recovery companion for sobriety milestones, prayer, morning and evening reflection, difficult moments, and Twelve Step sponsorship. It runs from static files and works offline after its first successful online load.
+Newleaf has moved permanently to [newleafapp.org](https://newleafapp.org/). This repository serves the move notice and installation instructions at the old address. Existing users can open the old app’s Settings from the notice, create an encrypted backup, and restore it on the new site.
 
 ## Run locally
 
@@ -10,11 +10,11 @@ From this directory, serve `public/` with any static web server. For example:
 python3 -m http.server 8765 --bind 127.0.0.1 --directory public
 ```
 
-Open [Newleaf locally](http://127.0.0.1:8765/). A local loopback address is a secure context for service workers. Use HTTPS for hosted or cross-device testing. Keep the hostname and port consistent to retain that browser profile’s data. The app has no build or install step.
+Open the [move notice](http://127.0.0.1:8765/) or [legacy backup settings](http://127.0.0.1:8765/legacy.html#/settings). A local loopback address is a secure context for service workers. Use HTTPS for hosted or cross-device testing. Keep the hostname and port consistent to retain that browser profile’s data. The app has no build or install step.
 
 ## Static hosting and Cloudflare Pages
 
-Serve the contents of `public/` as the web root with HTTPS and correct JavaScript, JSON and manifest MIME types. The site uses hash routing and supports links such as [Step Four](http://127.0.0.1:8765/#/toolkit/steps/step-4) without server-side routing rules. On other static hosts, mirror the security headers in `public/_headers` where supported. Serve `sw.js` with revalidation.
+Serve the contents of `public/` as the web root with HTTPS and correct JavaScript, JSON and manifest MIME types. The legacy app uses hash routing under `legacy.html`. On other static hosts, mirror the security headers in `public/_headers` where supported. Serve `sw.js` with revalidation.
 
 Cloudflare Pages can accept the `public` folder directly via **Workers & Pages → Create application → Get started → Drag and drop your files**. For Git integration, use no framework preset, set the output directory to `public`, and leave the build command empty or use Cloudflare’s documented no-op `exit 0`. The intended custom hostname lives in `public/js/config.js`. [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/) · [Static HTML setup](https://developers.cloudflare.com/pages/framework-guides/deploy-anything/)
 
@@ -24,7 +24,8 @@ Production is configured for [app.steponeart24.com](https://app.steponeart24.com
 
 | Location | Responsibility |
 | --- | --- |
-| `public/index.html` | Semantic entry point, stylesheet and native ES module |
+| `public/index.html` | Move notice, backup migration and installation instructions |
+| `public/legacy.html` | Legacy app shell for access to existing browser data |
 | `public/js/config.js` | Product name, tagline, StepOneArt link, theme colors, deployment URL, app version |
 | `public/js/registry.js` | Feature IDs, navigation placement, home cards and renderers |
 | `public/js/app.js` | Hash routing, shell, actions, dialog, preference and PWA integration |
@@ -33,7 +34,7 @@ Production is configured for [app.steponeart24.com](https://app.steponeart24.com
 | `public/content/library.json` | Versioned recovery library and source metadata |
 | `public/css/app.css` | Design tokens, Fraunces type, motion, adaptive layout, accessibility and print styles |
 | `public/assets/fonts/` | Fraunces variable font files and their OFL license |
-| `public/sw.js` | Versioned offline shell, cache cleanup and user-controlled updates |
+| `public/sw.js` | Versioned offline shell, migration notice and cache cleanup |
 
 [Architecture](docs/ARCHITECTURE.md) covers the design decisions and IndexedDB details. [Content guide](docs/CONTENT-GUIDE.md) covers schemas and editorial workflow.
 
@@ -58,7 +59,7 @@ The `daymark-local` IndexedDB database uses schema 4. It retains its original na
 
 Personal data stored in the browser is readable within that browser profile. New backups are encrypted with a user-chosen password and can include settings, saved journal entries, drafts, Step Four inventory, and Step Four drafts. Settings shows when this browser last started a backup export. Keep the downloaded file and password together for restore. Restore replaces the sections shown in the confirmation dialog. Older JSON backups are still supported. Clearing personal data erases all personal stores. If IndexedDB is unavailable, Newleaf displays a notice and keeps changes in memory for that visit.
 
-The browser downloads the app shell and library during the initial service worker installation. Subsequent updates prepare a complete cache and wait for **Reload to update**. Web links and phone services require their respective connections. Install instructions are in Settings. On iOS, open the app in Safari and use **Share → Add to Home Screen**.
+The retirement worker prepares a complete cache of the move notice and legacy app, then activates so existing installs see the notice the next time they load. The backup tools remain available on the old origin. Install the active app from its new address using the instructions on the notice.
 
 ## Verification and launch limits
 

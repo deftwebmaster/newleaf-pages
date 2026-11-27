@@ -288,6 +288,13 @@ button.link-card { text-align: start; }
 .reading-section > :not(:first-child), .panel > :not(:first-child) { margin-block-start: .62rem; }
 .reading-section h2, .panel h2, .support-panel h2 { font-size: clamp(1.32rem, 3.4vw, 1.65rem); }
 .reading-section .external { display: inline-flex; gap: .27rem; align-items: center; flex-wrap: wrap; min-block-size: 2.75rem; }
+.move-page { padding: clamp(1.5rem, 5vw, 3.5rem) clamp(1rem, 4vw, 2rem); }
+.move-mark { border-radius: .9rem; margin-block-end: 1rem; }
+.move-page ol { padding-inline-start: 1.4rem; }
+.move-page li + li, .move-install dd + dt { margin-block-start: .55rem; }
+.move-install dt { font-weight: 700; }
+.move-install dd { margin-inline-start: 0; }
+.move-page footer { margin-block-start: 1.25rem; font-size: .84rem; }
 .newcomer-section-heading { display: flex; align-items: center; gap: .65rem; }
 .newcomer-guide blockquote {
   margin-inline: 0; margin-block-end: 0; padding: .65rem .9rem;

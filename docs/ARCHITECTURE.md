@@ -2,7 +2,7 @@
 
 ## Static app and navigation
 
-`public/` is both the source for the browser and the deployment output. A static host serves the entry point, CSS, native JavaScript modules, JSON, images, and the manifest. Server endpoints and runtime dependencies are unnecessary.
+`public/` is both the source for the browser and the deployment output. The root serves the move notice. The legacy app at `legacy.html` gives users access to data saved at the old address. A static host serves the HTML, CSS, native JavaScript modules, JSON, images, and the existing install manifest.
 
 The registry maps an ID to a renderer, label, icon, navigation group, enabled status, and optional Today card. Routes use `#/<feature>/<optional segments>`; a hash change re-renders the current module and moves keyboard focus to the main landmark. Browser Back and Forward retain route history. For a new module, export a renderer that accepts the context and returns `{ title, html }` for a known route or `null` for an unknown one. Add `shareTitle` to a detail with a public share button. Use the existing UI helpers to escape display text and build links, cards and reading sections.
 
@@ -49,7 +49,7 @@ The chosen local date counts as zero. An integer Gregorian ordinal gives elapsed
 
 Install precaches the complete release in a cache keyed by scope and version. The worker caches the HTML entry point by its directory URL so the Pages redirect from `index.html` works with offline navigation. It serves the entry point and static assets from the same cache to keep the shell and content on the same release. The fallback page handles other navigation in scope when the network is unavailable. Unlisted requests use the network. The app does not cache external pages or place personal data in Cache Storage.
 
-A new worker remains waiting while the current worker serves installed clients. The app displays **Reload to update** when the worker has cached the new release. Selecting it sends an activation message and reloads that tab after the controller changes. Activation removes old app caches in the same scope and leaves IndexedDB intact. Other open tabs continue showing their current page and receive the new files when reloaded. Every deployment that changes the shell or library must use a new cache version.
+The retirement worker activates as soon as it has cached the move notice and legacy app. Activation removes old app caches in the same scope and leaves IndexedDB intact. Open tabs keep their current page until reloaded. The old installed app’s start URL opens the move notice, including offline after the update finishes. Every deployment that changes the shell or library must use a new cache version.
 
 ## Accessibility
 

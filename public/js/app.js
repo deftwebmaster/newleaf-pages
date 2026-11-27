@@ -15,7 +15,7 @@ const main = byId('main');
 const dialog = byId('dialog');
 const filters = { query: '', category: '', favorites: false };
 const journalFilters = newJournalFilters();
-const app = { content: null, storage: null, page: null, installPrompt: null, update: null, pwaStatus: '', offlineUnavailable: false, date: today(), daypart: daypart() };
+const app = { content: null, storage: null, page: null, update: null, pwaStatus: '', date: today(), daypart: daypart() };
 let enterTimer;
 const scheme = matchMedia('(prefers-color-scheme: dark)');
 const pending = new WeakSet();
@@ -26,8 +26,7 @@ let pendingJournalDraft;
 let pendingInventoryDraft;
 
 function context(parts = []) {
-  return { parts, registry, filters, journalFilters, content: app.content, state: app.storage.state, installable: Boolean(app.installPrompt),
-    offlineUnavailable: app.offlineUnavailable };
+  return { parts, registry, filters, journalFilters, content: app.content, state: app.storage.state };
 }
 
 function route() {
@@ -402,13 +401,7 @@ const actions = {
       announce('Personal data cleared.');
     },
   }),
-  install: async () => {
-    const prompt = app.installPrompt;
-    if (!prompt) return;
-    app.installPrompt = null;
-    await prompt.prompt();
-    render();
-  },
+  retry: () => location.reload(),
   update: async () => {
     const worker = app.update;
     if (!worker) return;
@@ -621,17 +614,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 window.addEventListener('online', notices);
 window.addEventListener('offline', notices);
 
-window.addEventListener('beforeinstallprompt', event => {
-  event.preventDefault();
-  app.installPrompt = event;
-  if (route() === 'settings' && !dialog.open) render();
-});
-window.addEventListener('appinstalled', () => {
-  app.installPrompt = null;
-  if (route() === 'settings' && !dialog.open) render();
-  announce(`${config.name} installed.`);
-});
-
 async function startWorker() {
   if (!('serviceWorker' in navigator)) return;
   try {
@@ -656,9 +638,8 @@ async function startWorker() {
     watchInstallation();
     registration.addEventListener('updatefound', watchInstallation);
   } catch {
-    // Shown quietly in Settings instead of as a banner on every page.
-    app.offlineUnavailable = true;
-    if (route() === 'settings' && !dialog.open) render();
+    app.pwaStatus = 'Offline files could not be saved. Reopen the old app online to try again.';
+    notices();
   }
 }
 
@@ -674,5 +655,5 @@ try {
   main.removeAttribute('aria-busy');
   renderChrome(null, '');
   main.innerHTML = `${heading({ title: `${config.name} could not open`, intro: 'Reconnect to the internet and try again. Your local data stays in this browser.' })}
-    <a class="button" href="./">Try again ${icon('arrow')}</a>`;
+    <button class="button" type="button" data-action="retry">Try again ${icon('arrow')}</button>`;
 }

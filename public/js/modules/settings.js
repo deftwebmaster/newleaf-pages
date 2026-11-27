@@ -61,11 +61,20 @@ function contactSection(title, contact, label, action, intro) {
     ${contact ? `<button class="button quiet" data-action="remove-${action}">Remove</button>` : ''}</div>`);
 }
 
-export function settings({ parts, content, state, installable, offlineUnavailable }) {
+export function settings({ parts, content, state }) {
   if (parts.length) return null;
   const prefs = state.preferences;
   return { title: 'Settings', html: `<div class="reading settings">
     ${heading({ title: 'Settings', back: '#/more', backLabel: 'More' })}
+    ${readingSection('Your data', `<p>Create a password-protected backup to move your data to <a href="https://newleafapp.org/">newleafapp.org</a>. Keep the downloaded file and its password to restore it there.</p>
+      <p class="muted" data-last-backup>${state.lastBackup
+        ? `Last backup export started ${escape(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(state.lastBackup))}.`
+        : 'No backup exports recorded on this device.'}</p>
+      ${canEncrypt ? '' : '<p>Open Newleaf over HTTPS to create or restore encrypted backups.</p>'}
+      <div class="actions"><button class="button secondary" data-action="export" ${canEncrypt ? '' : 'disabled'}>Create backup</button>
+      <button class="button secondary" data-action="choose-import">Restore backup</button>
+      <button class="button danger" data-action="clear-data">Clear personal data</button></div>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>`)}
     ${readingSection('Sobriety date', `<p>${state.date ? escape(formatDate(state.date)) : 'You can add a date whenever you’re ready.'}</p>
       <a class="button secondary" href="#/sobriety">Manage sobriety date ${icon('arrow')}</a>`)}
     ${contactSection('Your sponsor', state.sponsor, 'Sponsor', 'sponsor',
@@ -80,22 +89,6 @@ export function settings({ parts, content, state, installable, offlineUnavailabl
       ${preferenceField('size', 'Reading text size', prefs.size)}
       ${preferenceField('motion', 'Motion', prefs.motion)}
       </form>`)}
-    ${readingSection(`Install ${config.name}`, `
-      ${installable ? `<p><button class="button" data-action="install">Install ${escape(config.name)}</button></p>` : ''}
-      <details><summary>iPhone or iPad</summary><p>Open this app in Safari, tap Share, then Add to Home Screen. If shown, turn on Open as Web App and tap Add.</p></details>
-      <details><summary>Android</summary><p>In Chrome, open the browser menu and choose Add to Home screen or Install app.</p></details>
-      <details><summary>Desktop</summary><p>Use the install icon in the address bar or the browser’s install menu when available. In Safari on supported Macs, choose File, then Add to Dock.</p></details>
-      <p>${offlineUnavailable ? 'This browser can’t save the app for offline use. Open it in Safari, Chrome, Edge, or Firefox to install it.' :
-        'The app downloads its offline library on your first successful online visit.'}</p>`)}
-    ${readingSection('Your data', `<p>Create a password-protected backup before switching devices or clearing browser data. Keep the file and its password to restore it later.</p>
-      <p class="muted" data-last-backup>${state.lastBackup
-        ? `Last backup export started ${escape(new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(state.lastBackup))}.`
-        : 'No backup exports recorded on this device.'}</p>
-      ${canEncrypt ? '' : '<p>Open Newleaf over HTTPS to create or restore encrypted backups.</p>'}
-      <div class="actions"><button class="button secondary" data-action="export" ${canEncrypt ? '' : 'disabled'}>Create backup</button>
-      <button class="button secondary" data-action="choose-import">Restore backup</button>
-      <button class="button danger" data-action="clear-data">Clear personal data</button></div>
-      <input type="file" id="import-file" accept=".json,application/json" hidden>`)}
     ${readingSection('App information', `<div class="actions">
       <a class="button secondary" href="#/favorites">${icon('heart')} Favorites</a>
       <a class="button secondary" href="#/privacy">${icon('lock')} Privacy</a>
